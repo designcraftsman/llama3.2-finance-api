@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Wallet - Document Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .upload-section {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: border-color 0.3s;
+        }
+        
+        .upload-section:hover {
+            border-color: #667eea;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        .upload-btn:hover {
+            background: #5a67d8;
+        }
+        
+        .analyze-btn {
+            background: #48bb78;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .analyze-btn:hover {
+            background: #38a169;
+        }
+        
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .stage-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stage-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .data-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .data-label {
+            font-weight: bold;
+            color: #4a5568;
+            margin-bottom: 5px;
+        }
+        
+        .data-value {
+            color: #2d3748;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .success {
+            background: #c6f6d5;
+            color: #2f855a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .raw-output {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        
+        .ticker-input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-right: 10px;
+            width: 200px;
+        }
+        
+        .forecast-btn {
+            background: #ed8936;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Smart Wallet Document Analysis</h1>
+            <p>Upload financial documents for AI-powered analysis</p>
+        </div>
+        
+        <div class="content">
+            <!-- File Upload Section -->
+            <div class="upload-section">
+                <h2>Upload PDF Document</h2>
+                <p>Select a financial document (PDF) to analyze</p>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf">
+                <button onclick="document.getElementById('fileInput').click()" class="upload-btn">
+                    Choose File
+                </button>
+                <div id="fileName"></div>
+                <button id="analyzeBtn" class="analyze-btn" onclick="analyzeDocument()">
+                    Analyze Document
+                </button>
+            </div>
+            
+            <!-- Loading Indicator -->
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing document...</p>
+            </div>
+            
+            <!-- Error/Success Messages -->
+            <div id="error" class="error"></div>
+            <div id="success" class="success"></div>
+            
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-section">
+                <!-- Stage 1: Data Extraction -->
+                <div class="stage-card">
+                    <div class="stage-title">Stage 1: Financial Data Extraction</div>
+                    <div id="stage1Results" class="data-grid">
+                        <!-- Results will be populated here -->
+                    </div>
+                    <details style="margin-top: 15px;">
+                        <summary style="cursor: pointer; color: #667eea;">Show Raw Model Output</summary>
+                        <div id="rawOutput" class="raw-output"></div>
+                    </details>
+                </div>
+                
+                <!-- Stage 2: Forecasting (Optional) -->
+                <div class="stage-card">
+                    <div class="stage-title">Stage 2: Financial Forecasting</div>
+                    <div style="margin-bottom: 15px;">
+                        <input type="text" id="tickerInput" class="ticker-input" placeholder="Enter stock ticker (e.g., AAPL)">
+                        <button onclick="generateForecast()" class="forecast-btn">Generate Forecast</button>
+                    </div>
+                    <div id="stage2Results">
+                        <p style="color: #718096;">Enter a stock ticker to generate forecasts</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFile = null;
+        let extractedData = null;
+        
+        // Handle file selection
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                uploadedFile = file;
+                document.getElementById('fileName').innerHTML = `<p style="margin-top: 10px; color: #48bb78;">Selected: ${file.name}</p>`;
+                document.getElementById('analyzeBtn').style.display = 'inline-block';
+            }
+        });
+        
+        // Analyze document function
+        async function analyzeDocument() {
+            if (!uploadedFile) {
+                showError('Please select a file first');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', uploadedFile);
+            
+            showLoading(true);
+            hideMessages();
+            
+            try {
+                console.log('Sending request to /upload-pdf');
+                
+                const response = await fetch('/upload-pdf', {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors',
+                    credentials: 'same-origin'
+                });
+                
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+                console.log('Response headers:', response.headers.get('content-type'));
+                
+                // Get response text first for debugging
+                const responseText = await response.text();
+                console.log('Raw response text:', responseText);
+                console.log('Response text length:', responseText.length);
+                
+                if (!responseText || responseText.trim() === '') {
+                    showError('Empty response from server');
+                    return;
+                }
+                
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error('JSON parse error:', parseError);
+                    console.error('Failed to parse:', responseText.substring(0, 500));
+                    showError('Server returned invalid JSON format');
+                    return;
+                }
+                
+                console.log('Parsed result:', result);
+                
+                if (response.ok) {
+                    // Check if we have the expected structure
+                    if (result && result.stage1 && result.stage1.extracted_data) {
+                        extractedData = result.stage1.extracted_data;
+                        displayStage1Results(result.stage1);
+                        showSuccess('Document analyzed successfully!');
+                        document.getElementById('resultsSection').style.display = 'block';
+                    } else {
+                        console.error('Missing expected structure. Got:', result);
+                        showError('Unexpected response structure from server');
+                    }
+                } else {
+                    showError(result.error || `Server error: ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Full error details:', error);
+                console.error('Error stack:', error.stack);
+                
+                if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                    showError('Cannot connect to server. Make sure Flask is running on port 5000');
+                } else {
+                    showError('Request failed: ' + error.message);
+                }
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Display Stage 1 results
+        function displayStage1Results(stage1Data) {
+            console.log('Displaying stage1 data:', stage1Data);
+            
+            const container = document.getElementById('stage1Results');
+            const rawOutput = document.getElementById('rawOutput');
+            
+            container.innerHTML = '';
+            
+            if (!stage1Data || !stage1Data.extracted_data) {
+                console.error('No extracted_data found in:', stage1Data);
+                container.innerHTML = '<p style="color: #e53e3e;">No data extracted</p>';
+                rawOutput.textContent = 'No data available';
+                return;
+            }
+            
+            const data = stage1Data.extracted_data;
+            console.log('Extracted data fields:', data);
+            
+            const fields = ['revenue', 'profit', 'expenses', 'risks', 'forecasts'];
+            
+            fields.forEach(field => {
+                const value = data[field] !== null && data[field] !== undefined ? data[field] : 'Not found';
+                console.log(`Field ${field}:`, value);
+                
+                const item = document.createElement('div');
+                item.className = 'data-item';
+                item.innerHTML = `
+                    <div class="data-label">${field.charAt(0).toUpperCase() + field.slice(1)}</div>
+                    <div class="data-value">${value}</div>
+                `;
+                container.appendChild(item);
+            });
+            
+            rawOutput.textContent = JSON.stringify(stage1Data, null, 2);
+        }
+        
+        // Generate forecast (placeholder for Stage 2)
+        async function generateForecast() {
+            const ticker = document.getElementById('tickerInput').value.trim();
+            if (!ticker) {
+                showError('Please enter a stock ticker');
+                return;
+            }
+            
+            const container = document.getElementById('stage2Results');
+            container.innerHTML = '<p style="color: #ed8936;">Forecasting functionality coming soon...</p>';
+            
+            // This would call your forecasting endpoint when implemented
+            // const forecastData = await fetch('/forecast', { ... });
+        }
+        
+        // Utility functions
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+        
+        function hideMessages() {
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
